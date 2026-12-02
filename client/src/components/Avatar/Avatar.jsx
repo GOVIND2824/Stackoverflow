@@ -1,6 +1,6 @@
 import React from 'react'
 
-const Avatar = ({ childern, backgroundColor, px, py, color, borderRadius, fontSize, cursor }) => {
+const Avatar = ({ children, backgroundColor, px, py, color, borderRadius, fontSize, cursor }) => {
   const style = {
     backgroundColor,
     padding: `${py} ${px}`,
@@ -13,7 +13,7 @@ const Avatar = ({ childern, backgroundColor, px, py, color, borderRadius, fontSi
   }
   return (
     <div style={style}>
-      { childern }
+      {children}
     </div>
   )
 }
