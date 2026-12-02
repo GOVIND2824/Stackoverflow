@@ -22,6 +22,7 @@ export const getAllUsers = async (req, res) => {
 
 export const updateProfile = async (req, res) => {
   const { id: _id } = req.params;
+  if (_id !== req.userId) return res.status(403).json({ message: "You can only edit your own profile." });
   const { name, about, tags } = req.body;
 
   if (!mongoose.Types.ObjectId.isValid(_id)) {
@@ -32,7 +33,7 @@ export const updateProfile = async (req, res) => {
     const updatedProfile = await User.findByIdAndUpdate(
       _id,
       { $set: { name: name, about: about, tags: tags } },
-      { new: true }
+      { new: true, runValidators: true }
     );
     res.status(200).json(updatedProfile);
   } catch (error) {

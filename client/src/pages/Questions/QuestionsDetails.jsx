@@ -24,7 +24,7 @@ const QuestionsDetails = () => {
   const dispatch = useDispatch();
   const User = useSelector((state) => state.currentUserReducer);
   const location = useLocation();
-  const url = "http://localhost:3000";
+  const url = window.location.origin;
 
   const handlePostAns = (e, answerLength) => {
     e.preventDefault();
@@ -63,7 +63,7 @@ const QuestionsDetails = () => {
       alert("Login or Signup to up vote a question");
       Navigate("/Auth");
     } else {
-      dispatch(voteQuestion(id, "upVote",User.result._id));
+      dispatch(voteQuestion(id, "upVote"));
     }
   };
 
@@ -72,7 +72,7 @@ const QuestionsDetails = () => {
       alert("Login or Signup to down vote a question");
       Navigate("/Auth");
     } else {
-      dispatch(voteQuestion(id, "downVote", User.result._id));
+      dispatch(voteQuestion(id, "downVote"));
     }
   };
 

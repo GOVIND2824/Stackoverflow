@@ -1,0 +1,2 @@
+/api/*  https://stackoverflow-hazel.vercel.app/:splat  200
+/*      /index.html                                   200

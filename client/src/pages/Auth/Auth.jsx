@@ -12,28 +12,30 @@ const Auth = () => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
 
+  const [error, setError] = useState("");
+  const [pending, setPending] = useState(false);
   const dispatch = useDispatch();
   const navigate = useNavigate();
 
   const handleSwitch = () => {
+    setError("");
     setIsSignup(!isSignup);
     setName("");
     setEmail("");
     setPassword("");
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!email && !password) {
-      alert("Enter email and password");
-    }
-    if (isSignup) {
-      if (!name) {
-        alert("Enter a name to continue");
-      }
-      dispatch(signup({ name, email, password }, navigate));
-    } else {
-      dispatch(login({ email, password }, navigate));
+    if (pending) return;
+    setError("");
+    setPending(true);
+    try {
+      await dispatch(isSignup ? signup({ name, email, password }, navigate) : login({ email, password }, navigate));
+    } catch (err) {
+      setError(err.response?.data?.message || "Could not reach the server. Please try again in a moment.");
+    } finally {
+      setPending(false);
     }
   };
 
@@ -48,6 +50,7 @@ const Auth = () => {
               <h4>Display Name</h4>
               <input
                 type="text"
+                required
                 id="name"
                 name="name"
                 value={name}
@@ -62,6 +65,7 @@ const Auth = () => {
             <input
               type="email"
               name="email"
+              required
               id="email"
               value={email}
               onChange={(e) => {
@@ -81,6 +85,7 @@ const Auth = () => {
             <input
               type="password"
               name="password"
+              required
               id="password"
               value={password}
               onChange={(e) => {
@@ -95,8 +100,9 @@ const Auth = () => {
               <p style={{fontSize:"13px"}}>Opt-in to receive occasional <br /> product updates, user research invitations, <br /> company announcements, and digests.</p>
             </label>
           )}
-          <button type="submit" className="auth-btn">
-            {isSignup ? "Sign up" : "Log in"}
+          {error && <p role="alert">{error}</p>}
+          <button type="submit" disabled={pending} className="auth-btn">
+            {pending ? "Please wait…" : isSignup ? "Sign up" : "Log in"}
           </button>
           {isSignup && (
             <p style={{ color: "#666767", fontSize:"13px"}}>By clicking "Sign up", you agree to our
@@ -109,6 +115,7 @@ const Auth = () => {
           {isSignup ? "Already have an account?" : "Don't have an account?"}
           <button
             type="button"
+            disabled={pending}
             className="handle-switch-btn"
             onClick={handleSwitch}
           >
