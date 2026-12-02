@@ -14,6 +14,9 @@ const Navbar = ({ handleSlideIn }) => {
   const navigate = useNavigate();
   const User = useSelector((state) => state.currentUserReducer);
 
+  const profileName = User?.result?.name?.trim() || User?.result?.email?.trim() || "";
+  const initial = Array.from(profileName)[0]?.toUpperCase() || "?";
+
   useEffect(() => {
     const handleLogout = () => {
       dispatch({ type: "LOGOUT" });
@@ -57,16 +60,20 @@ const Navbar = ({ handleSlideIn }) => {
           </Link>
         ) : (
           <>
-            <Link to={`/Users/${User?.result?._id}`}>
+            <Link
+              className="nav-profile-link"
+              to={`/Users/${User?.result?._id}`}
+              aria-label={profileName ? `View profile for ${profileName}` : "View profile"}
+            >
               <Avatar
                 backgroundColor="#009dff"
-                px="20px"
-                py="20px"
+                px="0"
+                py="0"
                 borderRadius="50%"
                 color="white"
                 fontSize={20}
               >
-                {(User?.result?.name).charAt(0).toUpperCase()}
+                {initial}
               </Avatar>
             </Link>
             <button className="nav-item nav-links" onClick={handleLogout}>

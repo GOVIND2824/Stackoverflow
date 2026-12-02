@@ -69,6 +69,14 @@
     top: 8px;
   }
   
+  .nav-profile-link {
+    width: 40px;
+    height: 40px;
+    line-height: 40px;
+    flex-shrink: 0;
+    text-decoration: none;
+  }
+
   .nav-links {
     padding: 7px 13px;
     border: solid 1px blue;
