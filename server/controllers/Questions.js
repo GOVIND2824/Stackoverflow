@@ -1,76 +1,59 @@
 import Questions from "../models/Questions.js";
+import User from "../models/auth.js";
 import mongoose from "mongoose";
 
-export const AskQuestion = async (req, res) => {
-  const postQuestionData = req.body;
-  const postQuestion = new Questions({ ...postQuestionData});
+export async function AskQuestion(req, res) {
+  const { questionTitle, questionBody, questionTags } = req.body;
   try {
-    await postQuestion.save();
-    res.status(200).json("Posted a question successfully");
-  } catch (error) {
-    console.log(error);
-    res.status(409).json("Couldn't post a new question");
+    const author = await User.findById(req.userId).select("name");
+    if (!author) return res.sendStatus(401);
+    await Questions.create({ questionTitle, questionBody, questionTags, userId: req.userId, userPosted: author.name });
+    res.json("Posted a question successfully");
+  } catch {
+    res.status(400).json({ message: "Could not post the question." });
   }
-};
+}
 
-export const getAllQuestions = async (req, res) => {
+export async function getAllQuestions(_req, res) {
   try {
-    const questionList = await Questions.find().sort({ askedOn: -1 });
-    res.status(200).json(questionList);
-  } catch (error) {
-    res.status(404).json({ message: error.message });
+    res.json(await Questions.find().sort({ askedOn: -1 }));
+  } catch {
+    res.status(500).json({ message: "Could not load questions." });
   }
-};
+}
 
-export const deleteQuestion = async (req, res) => {
-  const { id: _id } = req.params;
-  if (!mongoose.Types.ObjectId.isValid(_id)) {
-    return res.status(404).send("question unavailable...");
-  }
-
+export async function deleteQuestion(req, res) {
+  const { id } = req.params;
+  if (!mongoose.isObjectIdOrHexString(id)) return res.sendStatus(400);
   try {
-    await Questions.findByIdAndDelete(_id);
-    res.status(200).json({ message: "successfully deleted..." });
-  } catch (error) {
-    res.status(404).json({ message: error.message });
+    const result = await Questions.deleteOne({ _id: id, userId: req.userId });
+    if (!result.deletedCount) return res.sendStatus(404);
+    res.json({ message: "Question deleted." });
+  } catch {
+    res.status(500).json({ message: "Could not delete the question." });
   }
-};
+}
 
-export const voteQuestion = async (req, res) => {
-  const { id: _id } = req.params;
-  const {value, userId} = req.body;
-  console.log(userId);
-  if (!mongoose.Types.ObjectId.isValid(_id)) {
-    return res.status(404).send("question unavailable...");
-  }
-
+export async function voteQuestion(req, res) {
+  const { id } = req.params;
+  const direction = req.body.value;
+  if (!mongoose.isObjectIdOrHexString(id) || !["upVote", "downVote"].includes(direction)) return res.sendStatus(400);
+  const other = direction === "upVote" ? "downVote" : "upVote";
+  const voters = { $ifNull: ["$" + direction, []] };
+  const otherVoters = { $ifNull: ["$" + other, []] };
+  const voter = req.userId;
   try {
-    const question = await Questions.findById(_id);
-    const upIndex = question.upVote.findIndex((id) => id === String(userId));
-    const downIndex = question.downVote.findIndex((id) => id === String(userId));
-
-    if (value === "upVote") {
-      if (downIndex !== -1) {
-        question.downVote = question.downVote.filter((id) => id !== String(userId));
-      }
-      if (upIndex === -1) {
-        question.upVote.push(userId);
-      } else {
-        question.upVote = question.upVote.filter((id) => id !== String(userId));
-      }
-    } else if (value === "downVote") {
-      if (upIndex !== -1) {
-        question.upVote = question.upVote.filter((id) => id !== String(userId));
-      }
-      if (downIndex === -1) {
-        question.downVote.push(userId);
-      } else {
-        question.downVote = question.downVote.filter((id) => id !== String(userId));
-      }
-    }
-    await Questions.findByIdAndUpdate(_id, question);
-    res.status(200).json({ message: "voted successfully..." });
-  } catch (error) {
-    res.status(404).json({ message: "id not found" });
+    const result = await Questions.updateOne({ _id: id }, [{ $set: {
+      [direction]: { $cond: [
+        { $in: [voter, voters] },
+        { $setDifference: [voters, [voter]] },
+        { $setUnion: [voters, [voter]] },
+      ] },
+      [other]: { $setDifference: [otherVoters, [voter]] },
+    } }]);
+    if (!result.matchedCount) return res.sendStatus(404);
+    res.json({ message: "Vote saved." });
+  } catch {
+    res.status(500).json({ message: "Could not save the vote." });
   }
-};
+}

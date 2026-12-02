@@ -1,7 +1,7 @@
 import axios from "axios";
 
 const API = axios.create({
-  baseURL: "https://govind-nodejs.azurewebsites.net/",
+  baseURL: process.env.REACT_APP_API_URL || (process.env.NODE_ENV === "development" ? "http://localhost:5000" : "/api"),
 });
 
 API.interceptors.request.use((req) => {
@@ -19,7 +19,7 @@ export const signUp = (authData) => API.post("/user/signup", authData);
 export const postQuestion = (questionData) => API.post("/questions/Ask", questionData);
 export const getAllQuestions = () => API.get("/questions/get");
 export const deleteQuestion = (id) => API.delete(`/questions/delete/${id}`);
-export const voteQuestion = (id, value,userId) => API.patch(`/questions/vote/${id}`, {value,userId});
+export const voteQuestion = (id, value) => API.patch(`/questions/vote/${id}`, { value });
 
 export const postAnswer = (id, noOfAnswers, answerBody,userId, userAnswered) =>
   API.patch(`/answer/post/${id}`, { noOfAnswers, answerBody,userId, userAnswered });
